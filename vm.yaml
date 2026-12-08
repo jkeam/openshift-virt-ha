@@ -1,0 +1,101 @@
+apiVersion: 'kubevirt.io/v1'
+kind: 'VirtualMachine'
+metadata:
+  labels:
+    app: 'fedora01'
+    kubevirt.io/dynamic-credentials-support: 'true'
+    vm.kubevirt.io/template: 'fedora-server-small'
+    vm.kubevirt.io/template.namespace: 'openshift'
+    vm.kubevirt.io/template.revision: '1'
+    vm.kubevirt.io/template.version: 'v0.35.0'
+  name: 'fedora01'
+  namespace: 'vms'
+spec:
+  dataVolumeTemplates:
+    - apiVersion: 'cdi.kubevirt.io/v1beta1'
+      kind: 'DataVolume'
+      metadata:
+        creationTimestamp: null
+        name: 'fedora01'
+      spec:
+        sourceRef:
+          kind: 'DataSource'
+          name: 'fedora'
+          namespace: 'openshift-virtualization-os-images'
+        storage:
+          accessModes:
+            - 'ReadWriteMany'
+          resources:
+            requests:
+              storage: '40Gi'
+          storageClassName: 'ocs-external-storagecluster-ceph-rbd'
+          volumeMode: 'Block'
+  runStrategy: 'Always'
+  template:
+    metadata:
+      annotations:
+        kubevirt.io/pci-topology-version: 'v3'
+        vm.kubevirt.io/flavor: 'small'
+        vm.kubevirt.io/os: 'fedora'
+        vm.kubevirt.io/workload: 'server'
+      creationTimestamp: null
+      labels:
+        kubevirt.io/domain: 'fedora01'
+        kubevirt.io/size: 'small'
+    spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: willdie
+                    operator: In
+                    values:
+                      - 'yes'
+      architecture: 'amd64'
+      domain:
+        cpu:
+          cores: 1
+          sockets: 1
+          threads: 1
+        devices:
+          disks:
+            - disk:
+                bus: 'virtio'
+              name: 'rootdisk'
+            - disk:
+                bus: 'virtio'
+              name: 'cloudinitdisk'
+          interfaces:
+            - macAddress: '02:99:1e:54:ff:74'
+              masquerade: {}
+              model: 'virtio'
+              name: 'default'
+          rng: {}
+        features:
+          acpi: {}
+          smm:
+            enabled: true
+        firmware:
+          bootloader:
+            efi: {}
+          serial: '5f0a8029-61af-41e0-98d7-9437dd399cc5'
+          uuid: '629571e4-53b4-4108-a4c6-3fe82a7b04ba'
+        machine:
+          type: 'pc-q35-rhel9.6.0'
+        memory:
+          guest: '2Gi'
+        resources: {}
+      networks:
+        - name: 'default'
+          pod: {}
+      terminationGracePeriodSeconds: 180
+      volumes:
+        - dataVolume:
+            name: 'fedora01'
+          name: 'rootdisk'
+        - cloudInitNoCloud:
+            userData: "#cloud-config\nuser: fedora\npassword: tt3y-uwgv-d4hq\nchpasswd: { expire: False }"
+          name: 'cloudinitdisk'
+

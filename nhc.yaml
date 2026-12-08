@@ -1,0 +1,25 @@
+apiVersion: remediation.medik8s.io/v1alpha1
+kind: NodeHealthCheck
+metadata:
+  name: nhc-worker-self
+spec:
+  minHealthy: '30%'
+  remediationTemplate:
+    apiVersion: self-node-remediation.medik8s.io/v1alpha1
+    kind: SelfNodeRemediationTemplate
+    name: self-node-remediation-outofservicetaint-strategy-template
+    namespace: openshift-workload-availability
+  selector:
+    matchExpressions:
+    - key: 'node-role.kubernetes.io/control-plane'
+      operator: DoesNotExist
+    - key: 'node-role.kubernetes.io/master'
+      operator: DoesNotExist
+  unhealthyConditions:
+  - duration: 30s
+    status: 'False'
+    type: Ready
+  - duration: 30s
+    status: 'Unknown'
+    type: Ready
+
